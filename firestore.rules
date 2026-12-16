@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCharId(charId) {
+      return charId is string &&
+        charId.size() >= 2 &&
+        charId.size() <= 24 &&
+        charId in ['sonic', 'tails', 'knuckles', 'amy', 'shadow', 'sonica', 'metal-cinos', 'super-sonic'];
+    }
+
+    function isValidRank(rank) {
+      return rank is string && rank.size() == 1 && rank in ['S', 'A', 'B', 'C'];
+    }
+
+    // Validation Blueprint: UserSaveSlot
+    function isValidUserSaveSlot(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'slotId',
+          'slotName',
+          'saveMode',
+          'unlockedLevel',
+          'lastLevel',
+          'lastChar',
+          'gameBeaten',
+          'totalBoxesBroken',
+          'bestCombo',
+          'unlockedCutscenes',
+          'unlockedAchievements',
+          'records',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'slotId',
+          'slotName',
+          'saveMode',
+          'unlockedLevel',
+          'lastLevel',
+          'lastChar',
+          'gameBeaten',
+          'totalBoxesBroken',
+          'bestCombo',
+          'unlockedCutscenes',
+          'unlockedAchievements',
+          'records',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId == request.auth.uid &&
+        data.slotId is string &&
+        data.slotId.size() <= 16 &&
+        data.slotId in ['slot1', 'slot2', 'slot3'] &&
+        data.slotName is string &&
+        data.slotName.size() >= 1 &&
+        data.slotName.size() <= 40 &&
+        data.saveMode is string &&
+        data.saveMode.size() <= 16 &&
+        data.saveMode in ['auto', 'manual'] &&
+        data.unlockedLevel is int &&
+        data.unlockedLevel >= 1 &&
+        data.unlockedLevel <= 20 &&
+        data.lastLevel is int &&
+        data.lastLevel >= 1 &&
+        data.lastLevel <= 20 &&
+        isValidCharId(data.lastChar) &&
+        data.gameBeaten is bool &&
+        data.totalBoxesBroken is int &&
+        data.totalBoxesBroken >= 0 &&
+        data.totalBoxesBroken <= 1000000 &&
+        data.bestCombo is int &&
+        data.bestCombo >= 0 &&
+        data.bestCombo <= 100000 &&
+        data.unlockedCutscenes is list &&
+        data.unlockedCutscenes.size() >= 1 &&
+        data.unlockedCutscenes.size() <= 10 &&
+        data.unlockedCutscenes[0] is string &&
+        data.unlockedAchievements is list &&
+        data.unlockedAchievements.size() <= 20 &&
+        (data.unlockedAchievements.size() == 0 || data.unlockedAchievements[0] is string) &&
+        data.records is map &&
+        data.records.size() <= 25 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UserGhostReplay
+    function isValidUserGhostReplay(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'levelNumber',
+          'characterId',
+          'timeMs',
+          'score',
+          'rank',
+          'ghostPacked',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'levelNumber',
+          'characterId',
+          'timeMs',
+          'score',
+          'rank',
+          'ghostPacked',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId == request.auth.uid &&
+        data.levelNumber is int &&
+        data.levelNumber >= 1 &&
+        data.levelNumber <= 20 &&
+        isValidCharId(data.characterId) &&
+        data.timeMs is int &&
+        data.timeMs >= 1000 &&
+        data.timeMs <= 3600000 &&
+        data.score is int &&
+        data.score >= 0 &&
+        data.score <= 100000000 &&
+        isValidRank(data.rank) &&
+        data.ghostPacked is list &&
+        data.ghostPacked.size() >= 6 &&
+        data.ghostPacked.size() <= 2700 &&
+        data.ghostPacked[0] is int &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: LeaderboardEntry
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'levelNumber',
+          'characterId',
+          'timeMs',
+          'score',
+          'rank',
+          'isPublic',
+          'ghostPacked',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'levelNumber',
+          'characterId',
+          'timeMs',
+          'score',
+          'rank',
+          'isPublic',
+          'ghostPacked',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 32 &&
+        data.levelNumber is int &&
+        data.levelNumber >= 1 &&
+        data.levelNumber <= 20 &&
+        isValidCharId(data.characterId) &&
+        data.timeMs is int &&
+        data.timeMs >= 1000 &&
+        data.timeMs <= 3600000 &&
+        data.score is int &&
+        data.score >= 0 &&
+        data.score <= 100000000 &&
+        isValidRank(data.rank) &&
+        data.isPublic is bool &&
+        data.isPublic == true &&
+        data.ghostPacked is list &&
+        data.ghostPacked.size() >= 6 &&
+        data.ghostPacked.size() <= 2700 &&
+        data.ghostPacked[0] is int &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection health probe document
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Owner-only Cloud Save Slots
+    match /users/{userId}/saves/{slotId} {
+      allow get: if isOwner(userId) && isValidId(slotId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(slotId) &&
+        slotId in ['slot1', 'slot2', 'slot3'] &&
+        isValidUserSaveSlot(incoming()) &&
+        incoming().slotId == slotId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(slotId) &&
+        isValidUserSaveSlot(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().slotId == existing().slotId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slotName',
+          'saveMode',
+          'unlockedLevel',
+          'lastLevel',
+          'lastChar',
+          'gameBeaten',
+          'totalBoxesBroken',
+          'bestCombo',
+          'unlockedCutscenes',
+          'unlockedAchievements',
+          'records',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(slotId);
+    }
+
+    // Owner-only Personal Ghost Replays
+    match /users/{userId}/ghosts/{levelKey} {
+      allow get: if isOwner(userId) && isValidId(levelKey);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(levelKey) &&
+        isValidUserGhostReplay(incoming()) &&
+        levelKey == ('L' + string(incoming().levelNumber)) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(levelKey) &&
+        isValidUserGhostReplay(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().levelNumber == existing().levelNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'characterId',
+          'timeMs',
+          'score',
+          'rank',
+          'ghostPacked',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(levelKey);
+    }
+
+    // Public Global Time Attack Leaderboards (no PII; 1 personal-best doc per user per level)
+    match /leaderboards/{entryId} {
+      allow get: if isSignedIn() &&
+        isValidId(entryId) &&
+        (existing().isPublic == true || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() &&
+        existing().isPublic == true &&
+        existing().levelNumber is int;
+      allow create: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidLeaderboardEntry(incoming()) &&
+        entryId == (request.auth.uid + '_L' + string(incoming().levelNumber)) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidLeaderboardEntry(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().levelNumber == existing().levelNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().timeMs <= existing().timeMs &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'characterId',
+          'timeMs',
+          'score',
+          'rank',
+          'isPublic',
+          'ghostPacked',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        existing().ownerId == request.auth.uid;
+    }
+  }
+}

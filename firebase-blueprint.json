@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "UserSaveSlot": {
+      "title": "UserSaveSlot",
+      "description": "Cloud-synced campaign save slot storing unlocked levels, records, achievements, cutscenes, and save mode preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slotId": {
+          "type": "string",
+          "enum": ["slot1", "slot2", "slot3"],
+          "maxLength": 16
+        },
+        "slotName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "saveMode": {
+          "type": "string",
+          "enum": ["auto", "manual"],
+          "maxLength": 16
+        },
+        "unlockedLevel": {
+          "type": "integer"
+        },
+        "lastLevel": {
+          "type": "integer"
+        },
+        "lastChar": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "gameBeaten": {
+          "type": "boolean"
+        },
+        "totalBoxesBroken": {
+          "type": "integer"
+        },
+        "bestCombo": {
+          "type": "integer"
+        },
+        "unlockedCutscenes": {
+          "type": "array"
+        },
+        "unlockedAchievements": {
+          "type": "array"
+        },
+        "records": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "slotId",
+        "slotName",
+        "saveMode",
+        "unlockedLevel",
+        "lastLevel",
+        "lastChar",
+        "gameBeaten",
+        "totalBoxesBroken",
+        "bestCombo",
+        "unlockedCutscenes",
+        "unlockedAchievements",
+        "records",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserGhostReplay": {
+      "title": "UserGhostReplay",
+      "description": "Personal Best Time Attack run and quantized 3D Ghost Replay trajectory frames for a single level owned by the player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelNumber": {
+          "type": "integer"
+        },
+        "characterId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "timeMs": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "rank": {
+          "type": "string",
+          "enum": ["S", "A", "B", "C"],
+          "maxLength": 2
+        },
+        "ghostPacked": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "levelNumber",
+        "characterId",
+        "timeMs",
+        "score",
+        "rank",
+        "ghostPacked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public Time Attack leaderboard record and Ghost Replay for a specific level (one personal-best document per user per level).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "levelNumber": {
+          "type": "integer"
+        },
+        "characterId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "timeMs": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "rank": {
+          "type": "string",
+          "enum": ["S", "A", "B", "C"],
+          "maxLength": 2
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "ghostPacked": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "levelNumber",
+        "characterId",
+        "timeMs",
+        "score",
+        "rank",
+        "isPublic",
+        "ghostPacked",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saves/{slotId}": {
+      "schema": {
+        "$ref": "#/entities/UserSaveSlot"
+      },
+      "description": "Owner-only cloud save slot documents (slot1, slot2, slot3)."
+    },
+    "/users/{userId}/ghosts/{levelKey}": {
+      "schema": {
+        "$ref": "#/entities/UserGhostReplay"
+      },
+      "description": "Owner-only personal best Time Attack runs and quantized ghost frames per level."
+    },
+    "/leaderboards/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public per-level Time Attack leaderboard entries with attached Ghost Replay frames."
+    }
+  }
+}

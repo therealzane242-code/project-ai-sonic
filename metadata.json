@@ -1,0 +1,6 @@
+{
+  "name": "Sonic Dream Team: Browser Reverie",
+  "description": "Playable browser-native 3D momentum platformer inspired by Sonic Dream Team — built-in Dream Zones, 6 playable Dream Team heroes, homing attack, rail grinding, and zero Mac files required.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
